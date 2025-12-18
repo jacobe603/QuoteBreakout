@@ -1,0 +1,536 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Quote Breakout Calculator</title>
+    <style>
+        * {
+            box-sizing: border-box;
+        }
+        body {
+            font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, sans-serif;
+            max-width: 1400px;
+            margin: 0 auto;
+            padding: 20px;
+            background: #f5f5f5;
+        }
+        h1 {
+            color: #333;
+            margin-bottom: 20px;
+        }
+        .section {
+            background: white;
+            padding: 20px;
+            border-radius: 8px;
+            margin-bottom: 20px;
+            box-shadow: 0 2px 4px rgba(0,0,0,0.1);
+        }
+        .section h2 {
+            margin-top: 0;
+            color: #555;
+            font-size: 1.1em;
+            border-bottom: 1px solid #eee;
+            padding-bottom: 10px;
+        }
+        .input-row {
+            display: flex;
+            gap: 20px;
+            flex-wrap: wrap;
+            align-items: flex-end;
+        }
+        .input-group {
+            display: flex;
+            flex-direction: column;
+            gap: 5px;
+        }
+        .input-group label {
+            font-size: 0.9em;
+            color: #666;
+        }
+        .input-group input {
+            padding: 8px 12px;
+            border: 1px solid #ddd;
+            border-radius: 4px;
+            font-size: 1em;
+        }
+        .input-group input:focus {
+            outline: none;
+            border-color: #0066cc;
+        }
+        textarea {
+            width: 100%;
+            height: 150px;
+            padding: 12px;
+            border: 1px solid #ddd;
+            border-radius: 4px;
+            font-family: monospace;
+            font-size: 0.9em;
+            resize: vertical;
+        }
+        textarea:focus {
+            outline: none;
+            border-color: #0066cc;
+        }
+        .btn {
+            padding: 10px 20px;
+            border: none;
+            border-radius: 4px;
+            cursor: pointer;
+            font-size: 0.95em;
+            transition: background 0.2s;
+        }
+        .btn-primary {
+            background: #0066cc;
+            color: white;
+        }
+        .btn-primary:hover {
+            background: #0055aa;
+        }
+        .btn-secondary {
+            background: #666;
+            color: white;
+        }
+        .btn-secondary:hover {
+            background: #555;
+        }
+        .btn-success {
+            background: #28a745;
+            color: white;
+        }
+        .btn-success:hover {
+            background: #218838;
+        }
+        .btn-danger {
+            background: #dc3545;
+            color: white;
+            padding: 5px 10px;
+            font-size: 0.85em;
+        }
+        .btn-danger:hover {
+            background: #c82333;
+        }
+        .btn-small {
+            padding: 6px 12px;
+            font-size: 0.85em;
+        }
+        .button-row {
+            display: flex;
+            gap: 10px;
+            margin-top: 15px;
+        }
+        table {
+            width: 100%;
+            border-collapse: collapse;
+            font-size: 0.9em;
+        }
+        th, td {
+            padding: 10px 8px;
+            text-align: left;
+            border-bottom: 1px solid #eee;
+        }
+        th {
+            background: #f8f9fa;
+            font-weight: 600;
+            color: #555;
+            position: sticky;
+            top: 0;
+        }
+        td input {
+            width: 100%;
+            padding: 6px 8px;
+            border: 1px solid #ddd;
+            border-radius: 3px;
+            font-size: 0.95em;
+        }
+        td input:focus {
+            outline: none;
+            border-color: #0066cc;
+            background: #f0f7ff;
+        }
+        .col-mfg { width: 120px; }
+        .col-equip { width: 150px; }
+        .col-model { width: 120px; }
+        .col-currency { width: 120px; text-align: right; }
+        .col-mu { width: 80px; text-align: center; }
+        .col-actions { width: 60px; text-align: center; }
+        .text-right { text-align: right; }
+        .text-center { text-align: center; }
+        .highlight {
+            background: #e8f5e9;
+            font-weight: 600;
+        }
+        .summary-grid {
+            display: grid;
+            grid-template-columns: repeat(auto-fit, minmax(200px, 1fr));
+            gap: 20px;
+        }
+        .summary-item {
+            padding: 15px;
+            background: #f8f9fa;
+            border-radius: 6px;
+        }
+        .summary-item .label {
+            font-size: 0.85em;
+            color: #666;
+            margin-bottom: 5px;
+        }
+        .summary-item .value {
+            font-size: 1.4em;
+            font-weight: 600;
+            color: #333;
+        }
+        .summary-item.target .value {
+            color: #0066cc;
+        }
+        .summary-item.difference .value.positive {
+            color: #28a745;
+        }
+        .summary-item.difference .value.negative {
+            color: #dc3545;
+        }
+        .table-container {
+            overflow-x: auto;
+        }
+        #noData {
+            text-align: center;
+            padding: 40px;
+            color: #999;
+        }
+        .instructions {
+            font-size: 0.9em;
+            color: #666;
+            margin-bottom: 10px;
+        }
+    </style>
+</head>
+<body>
+    <h1>Quote Breakout Calculator</h1>
+
+    <div class="section">
+        <h2>Paste Data from Excel</h2>
+        <p class="instructions">Copy columns A through O for all line items from Excel and paste below. Do NOT include headers. Uses fixed columns: L (Total Net), M (MU), O (Bid Price).</p>
+        <textarea id="pasteArea" placeholder="Paste Excel data here (tab-separated)..."></textarea>
+        <div class="button-row">
+            <button class="btn btn-primary" onclick="parseData()">Parse Data</button>
+            <button class="btn btn-secondary" onclick="clearAll()">Clear All</button>
+        </div>
+    </div>
+
+    <div class="section">
+        <h2>Target Volume</h2>
+        <div class="input-row">
+            <div class="input-group">
+                <label for="targetVolume">Enter your target total volume:</label>
+                <input type="text" id="targetVolume" placeholder="" oninput="formatCurrencyInput(this)">
+            </div>
+            <button class="btn btn-success" onclick="calculate()">Calculate Breakout</button>
+        </div>
+    </div>
+
+    <div class="section">
+        <h2>Line Items</h2>
+        <div class="button-row" style="margin-bottom: 15px; margin-top: 0;">
+            <button class="btn btn-secondary btn-small" onclick="addRow()">+ Add Row</button>
+        </div>
+        <div class="table-container">
+            <table id="dataTable">
+                <thead>
+                    <tr>
+                        <th class="col-mfg">Manufacturer</th>
+                        <th class="col-equip">Equipment</th>
+                        <th class="col-model">Model</th>
+                        <th class="col-currency">Total Net</th>
+                        <th class="col-mu">MU</th>
+                        <th class="col-currency">Bid Price</th>
+                        <th class="col-currency highlight">New Volume</th>
+                        <th class="col-mu highlight">New MU</th>
+                        <th class="col-actions"></th>
+                    </tr>
+                </thead>
+                <tbody id="tableBody">
+                </tbody>
+            </table>
+            <div id="noData">No data yet. Paste from Excel or add rows manually.</div>
+        </div>
+    </div>
+
+    <div class="section">
+        <h2>Summary</h2>
+        <div class="summary-grid">
+            <div class="summary-item">
+                <div class="label">Original Total</div>
+                <div class="value" id="originalTotal">$0.00</div>
+            </div>
+            <div class="summary-item target">
+                <div class="label">Target Volume</div>
+                <div class="value" id="targetDisplay">$0.00</div>
+            </div>
+            <div class="summary-item">
+                <div class="label">New Total</div>
+                <div class="value" id="newTotal">$0.00</div>
+            </div>
+            <div class="summary-item difference">
+                <div class="label">Adjustment</div>
+                <div class="value" id="adjustment">$0.00</div>
+            </div>
+        </div>
+    </div>
+
+    <script>
+        // Data storage
+        let lineItems = [];
+
+        // Parse currency string to number
+        function parseCurrency(str) {
+            if (!str) return 0;
+            return parseFloat(String(str).replace(/[$,]/g, '')) || 0;
+        }
+
+        // Format number as currency
+        function formatCurrency(num) {
+            return '$' + num.toLocaleString('en-US', { minimumFractionDigits: 2, maximumFractionDigits: 2 });
+        }
+
+        // Format number as whole dollar currency
+        function formatCurrencyWhole(num) {
+            return '$' + Math.round(num).toLocaleString('en-US');
+        }
+
+        // Format currency input as user types
+        function formatCurrencyInput(input) {
+            let value = input.value.replace(/[^0-9.]/g, '');
+            if (value) {
+                let num = parseFloat(value);
+                if (!isNaN(num)) {
+                    input.value = num.toLocaleString('en-US');
+                }
+            }
+        }
+
+        // Parse Excel paste data
+        function parseData() {
+            const text = document.getElementById('pasteArea').value.trim();
+            if (!text) {
+                alert('Please paste some data first.');
+                return;
+            }
+
+            const lines = text.split('\n');
+            if (lines.length === 0) return;
+
+            // Fixed column positions from spreadsheet:
+            // Col 1 (B) = Manufacturer, Col 2 (C) = Equipment, Col 3 (D) = Model
+            // Col 11 (L) = Total Net, Col 12 (M) = MU, Col 14 (O) = Bid Price
+            const colMap = { mfg: 1, equip: 2, model: 3, totalNet: 11, mu: 12, bidPrice: 14 };
+
+            // Parse data rows
+            lineItems = [];
+
+            for (let i = 0; i < lines.length; i++) {
+                const cells = lines[i].split('\t');
+
+                // Skip empty rows or rows that look like subtotals
+                if (cells.length < 3) continue;
+                const rowText = cells.join(' ').toLowerCase();
+                if (rowText.includes('total') && !rowText.includes('total net')) continue;
+
+                // Extract values
+                const totalNet = parseCurrency(cells[colMap.totalNet] || '');
+                const mu = parseFloat(String(cells[colMap.mu] || '').replace(/[^0-9.]/g, '')) || 0;
+                const bidPrice = parseCurrency(cells[colMap.bidPrice] || '');
+
+                // Skip rows without meaningful data
+                if (totalNet === 0 && mu === 0 && bidPrice === 0) continue;
+
+                lineItems.push({
+                    mfg: cells[colMap.mfg] || '',
+                    equip: cells[colMap.equip] || '',
+                    model: cells[colMap.model] || '',
+                    totalNet: totalNet,
+                    mu: mu,
+                    bidPrice: bidPrice,
+                    newVolume: 0
+                });
+            }
+
+            renderTable();
+            updateSummary();
+        }
+
+        // Render the data table
+        function renderTable() {
+            const tbody = document.getElementById('tableBody');
+            const noData = document.getElementById('noData');
+
+            if (lineItems.length === 0) {
+                tbody.innerHTML = '';
+                noData.style.display = 'block';
+                return;
+            }
+
+            noData.style.display = 'none';
+
+            tbody.innerHTML = lineItems.map((item, idx) => `
+                <tr>
+                    <td><input type="text" value="${escapeHtml(item.mfg)}" onchange="updateItem(${idx}, 'mfg', this.value)"></td>
+                    <td><input type="text" value="${escapeHtml(item.equip)}" onchange="updateItem(${idx}, 'equip', this.value)"></td>
+                    <td><input type="text" value="${escapeHtml(item.model)}" onchange="updateItem(${idx}, 'model', this.value)"></td>
+                    <td class="text-right"><input type="text" value="${formatCurrency(item.totalNet)}" onchange="updateItem(${idx}, 'totalNet', parseCurrency(this.value)); renderTable(); updateSummary();"></td>
+                    <td class="text-center"><input type="text" value="${item.mu}" onchange="updateItem(${idx}, 'mu', parseFloat(this.value) || 0); renderTable(); updateSummary();"></td>
+                    <td class="text-right"><input type="text" value="${formatCurrency(item.bidPrice)}" onchange="updateItem(${idx}, 'bidPrice', parseCurrency(this.value)); renderTable(); updateSummary();"></td>
+                    <td class="text-right highlight">${item.newVolume ? formatCurrencyWhole(item.newVolume) : '-'}</td>
+                    <td class="text-center highlight">${item.newMU ? item.newMU.toFixed(2) : '-'}</td>
+                    <td class="text-center"><button class="btn btn-danger" onclick="deleteRow(${idx})">X</button></td>
+                </tr>
+            `).join('');
+        }
+
+        // Escape HTML to prevent XSS
+        function escapeHtml(str) {
+            if (!str) return '';
+            return String(str).replace(/[&<>"']/g, function(m) {
+                return {'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":"&#39;"}[m];
+            });
+        }
+
+        // Update a line item
+        function updateItem(idx, field, value) {
+            if (lineItems[idx]) {
+                lineItems[idx][field] = value;
+            }
+        }
+
+        // Add a new row
+        function addRow() {
+            lineItems.push({
+                mfg: '',
+                equip: '',
+                model: '',
+                totalNet: 0,
+                mu: 1.0,
+                bidPrice: 0,
+                newVolume: 0
+            });
+            renderTable();
+        }
+
+        // Delete a row
+        function deleteRow(idx) {
+            lineItems.splice(idx, 1);
+            renderTable();
+            updateSummary();
+        }
+
+        // Clear all data
+        function clearAll() {
+            lineItems = [];
+            document.getElementById('pasteArea').value = '';
+            document.getElementById('targetVolume').value = '';
+            renderTable();
+            updateSummary();
+        }
+
+        // Calculate the breakout with relative markup scaling
+        function calculate() {
+            const targetVolume = parseCurrency(document.getElementById('targetVolume').value);
+
+            if (targetVolume <= 0) {
+                alert('Please enter a valid target volume.');
+                return;
+            }
+
+            if (lineItems.length === 0) {
+                alert('Please add some line items first.');
+                return;
+            }
+
+            // Calculate current totals using Total Net * MU
+            const currentTotal = lineItems.reduce((sum, item) => sum + (item.totalNet * item.mu), 0);
+
+            if (currentTotal === 0) {
+                alert('Current total (Total Net * MU) is zero. Please check your data.');
+                return;
+            }
+
+            // Calculate markup amounts for each line (the dollar profit)
+            const markups = lineItems.map(item => (item.totalNet * item.mu) - item.totalNet);
+            const totalMarkup = markups.reduce((sum, m) => sum + m, 0);
+
+            // Calculate adjustment needed
+            const adjustment = targetVolume - currentTotal;
+
+            // Distribute adjustment proportionally by markup
+            if (totalMarkup === 0) {
+                // If no markup, distribute evenly
+                const perItem = adjustment / lineItems.length;
+                lineItems.forEach(item => {
+                    item.newVolume = (item.totalNet * item.mu) + perItem;
+                });
+            } else {
+                // Distribute by markup ratio
+                lineItems.forEach((item, idx) => {
+                    const markupRatio = markups[idx] / totalMarkup;
+                    const itemAdjustment = adjustment * markupRatio;
+                    item.newVolume = (item.totalNet * item.mu) + itemAdjustment;
+                });
+            }
+
+            // Round to whole dollars
+            lineItems.forEach(item => {
+                item.newVolume = Math.round(item.newVolume);
+            });
+
+            // Check if rounding caused a difference, adjust largest item if needed
+            const roundedTotal = lineItems.reduce((sum, item) => sum + item.newVolume, 0);
+            const roundingDiff = targetVolume - roundedTotal;
+
+            if (roundingDiff !== 0) {
+                // Find item with largest new volume to absorb the rounding difference
+                let largestIdx = 0;
+                let largestVolume = 0;
+                lineItems.forEach((item, idx) => {
+                    if (item.newVolume > largestVolume) {
+                        largestVolume = item.newVolume;
+                        largestIdx = idx;
+                    }
+                });
+                lineItems[largestIdx].newVolume += roundingDiff;
+            }
+
+            // Calculate new MU for each line (New Volume / Total Net)
+            lineItems.forEach(item => {
+                if (item.totalNet > 0) {
+                    item.newMU = item.newVolume / item.totalNet;
+                } else {
+                    item.newMU = 0;
+                }
+            });
+
+            renderTable();
+            updateSummary();
+        }
+
+        // Update summary display
+        function updateSummary() {
+            // Original Total = sum of (Total Net * MU)
+            const originalTotal = lineItems.reduce((sum, item) => sum + (item.totalNet * item.mu), 0);
+            const newTotal = lineItems.reduce((sum, item) => sum + (item.newVolume || 0), 0);
+            const targetVolume = parseCurrency(document.getElementById('targetVolume').value) || 0;
+            const adjustment = newTotal - originalTotal;
+
+            document.getElementById('originalTotal').textContent = formatCurrency(originalTotal);
+            document.getElementById('targetDisplay').textContent = formatCurrency(targetVolume);
+            document.getElementById('newTotal').textContent = newTotal > 0 ? formatCurrencyWhole(newTotal) : '$0';
+
+            const adjElement = document.getElementById('adjustment');
+            adjElement.textContent = (adjustment >= 0 ? '+' : '') + formatCurrency(adjustment);
+            adjElement.className = 'value ' + (adjustment >= 0 ? 'positive' : 'negative');
+        }
+
+        // Initialize
+        renderTable();
+        updateSummary();
+    </script>
+</body>
+</html>
